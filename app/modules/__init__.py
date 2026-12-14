@@ -1,0 +1,1 @@
+"""Business domains for the restaurant management platform."""
