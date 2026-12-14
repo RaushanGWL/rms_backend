@@ -28,12 +28,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_deployment_settings(self) -> "Settings":
+        if not self.app_debug:
+            if self.database_url.startswith("postgresql+psycopg://rms_user:"):
+                raise ValueError("Set DATABASE_URL to your Supabase PostgreSQL connection string")
+            if self.jwt_secret_key.get_secret_value().startswith("replace-this-"):
+                raise ValueError("Set JWT_SECRET_KEY to a unique secret outside debug mode")
         if any(origin.strip() == "*" for origin in self.cors_origins):
             raise ValueError("CORS_ORIGINS must not contain a wildcard origin")
-        if not self.app_debug and self.jwt_secret_key.get_secret_value().startswith(
-            "replace-this-"
-        ):
-            raise ValueError("Set JWT_SECRET_KEY to a unique secret outside debug mode")
         if self.access_token_expire_minutes <= 0:
             raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be positive")
         return self

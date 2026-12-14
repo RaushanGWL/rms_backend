@@ -19,3 +19,6 @@ services:
 
 volumes:
   postgres_data:
+
+# Database infrastructure is provided by Supabase.
+# DATABASE_URL is configured in .env or the deployment environment.
