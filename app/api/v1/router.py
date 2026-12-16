@@ -17,7 +17,7 @@ from app.modules.users.schemas import CustomerSessionCreate, CustomerSessionMeRe
 from app.modules.tables.models import RestaurantTable
 from app.modules.tables.session_models import TableSession
 from app.modules.orders.models import Order, OrderItem
-from app.modules.orders.schemas import OrderCreate, OrderItemResponse, OrderResponse
+from app.modules.orders.schemas import OrderCreate, OrderItemResponse, OrderResponse, TableBillResponse
 
 router = APIRouter()
 
@@ -163,6 +163,41 @@ def create_customer_order(
             unit_price=item.unit_price_snapshot, quantity=item.quantity,
             line_total=item.unit_price_snapshot * item.quantity,
         ) for item in order.items],
+    )
+
+
+@router.get("/customer/table-sessions/current/bill", response_model=TableBillResponse, tags=["customer-billing"])
+def get_current_table_bill(
+    session: CustomerSession = Depends(get_current_customer_session),
+    db: Session = Depends(get_db),
+) -> TableBillResponse:
+    if session.table_session_id is None:
+        raise AppException(status_code=404, detail="No active table session found")
+    table_session = db.get(TableSession, session.table_session_id)
+    if table_session is None:
+        raise AppException(status_code=404, detail="Table session not found")
+
+    orders = db.scalars(select(Order).where(
+        Order.table_session_id == table_session.id,
+    ).order_by(Order.created_at, Order.id)).all()
+    order_responses = [OrderResponse(
+        id=order.id, status=order.status, restaurant_id=order.restaurant_id,
+        branch_id=order.branch_id, table_id=order.table_id,
+        subtotal=order.subtotal, total=order.total,
+        items=[OrderItemResponse(
+            menu_item_id=item.menu_item_id, item_name=item.item_name_snapshot,
+            unit_price=item.unit_price_snapshot, quantity=item.quantity,
+            line_total=item.unit_price_snapshot * item.quantity,
+        ) for item in order.items],
+    ) for order in orders]
+    subtotal = sum((order.subtotal for order in orders), 0)
+    return TableBillResponse(
+        table_session_id=table_session.id,
+        status=table_session.status,
+        subtotal=subtotal,
+        total=subtotal,
+        order_count=len(orders),
+        orders=order_responses,
     )
 
 

@@ -32,3 +32,12 @@ class OrderResponse(BaseModel):
     subtotal: Decimal
     total: Decimal
     items: List[OrderItemResponse]
+
+
+class TableBillResponse(BaseModel):
+    table_session_id: UUID
+    status: str
+    subtotal: Decimal
+    total: Decimal
+    order_count: int
+    orders: List[OrderResponse]
