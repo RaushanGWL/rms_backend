@@ -36,6 +36,20 @@ Initial FastAPI backend foundation for a multi-tenant restaurant management plat
 
 The API listens at <http://localhost:8000>. Stop PostgreSQL with `docker compose down`; keep `postgres_data` by omitting `-v`.
 
+## Demo menu data
+
+After applying migrations, insert a repeatable demo restaurant, branch, categories, and menu items:
+
+```sh
+python -m scripts.seed_demo_data
+```
+
+Then open:
+
+```text
+GET http://localhost:8000/api/v1/public/restaurants/spice-route/branches/downtown/menu
+```
+
 ## Production Supabase setup
 
 Set these values in the deployment environment:
@@ -63,6 +77,8 @@ Never commit real Supabase credentials. Local `.env` remains for local developme
 Settings are loaded from `.env` and environment variables. Configure `CORS_ORIGINS` as a JSON list of exact origins; wildcard origins are rejected. For deployment, set `APP_DEBUG=false`, provide a unique `JWT_SECRET_KEY`, configure the Supabase database URL, and set only trusted frontend origins.
 
 JWT and Argon2 dependencies are included for the planned authentication phase, but authentication is not implemented. Tenant context must later be resolved from authenticated membership, not a client-provided tenant identifier. Tenant-owned tables and PostgreSQL Row-Level Security policies will be designed with the future data model.
+
+The reusable password-hashing and JWT helpers live in `app/core/security.py`; route-level authentication and tenant membership authorization should be added together with the user/membership schema.
 
 ## Database migrations
 
